@@ -829,6 +829,7 @@
             <a id="openFullRouteLink" href="https://www.google.com/maps" target="_blank" rel="noopener" class="btn btn-map btn-sm">🧭 開啟當日多點路線</a>
           </div>
           <iframe id="gmapEmbed" class="map-frame" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Google Maps 景點預覽"></iframe>
+          <div id="mapEmptyState" class="empty-state" style="display:none; padding:48px 16px;">🗺️ 當日尚無景點，新增景點後即顯示地圖位置</div>
           <p class="helper-text" id="mapCaption" style="margin-top:8px;">點擊任一景點卡片的「📍 地圖顯示」可預覽位置；點上方「開啟當日多點路線」可直接在 Google Maps 串連當日所有景點導航。</p>
         </div>
       </div>
@@ -1342,6 +1343,9 @@
         document.getElementById('currentDayHeading').textContent = '尚未建立行程天數';
         document.getElementById('currentDayStay').textContent = '請點擊右上方「＋ 新增天數」開始規劃';
         document.getElementById('stopsList').innerHTML = `<div class="empty-state">尚未建立天數，請點擊「＋ 新增天數」</div>`;
+        document.getElementById('openFullRouteLink').style.display = 'none';
+        selectedMapQuery = '';
+        updateMapFrame('');
         return;
       }
       if (!state.days.find(d => d.id === activeDayId)) activeDayId = state.days[0].id;
@@ -1390,15 +1394,22 @@
       const routePoints = currentDay.stops.map(s => s.location || s.name).filter(Boolean);
       const routeBtn = document.getElementById('openFullRouteLink');
       if (routePoints.length >= 2) {
+        routeBtn.style.display = 'inline-flex';
         routeBtn.href = `https://www.google.com/maps/dir/${routePoints.map(encodeURIComponent).join('/')}`;
       } else if (routePoints.length === 1) {
+        routeBtn.style.display = 'inline-flex';
         routeBtn.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(routePoints[0])}`;
       } else {
-        routeBtn.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(state.tripInfo.destination)}`;
+        routeBtn.style.display = 'none';
       }
 
-      const fallbackQuery = routePoints[0] || state.tripInfo.destination || 'Tokyo';
-      updateMapFrame(selectedMapQuery || fallbackQuery);
+      if (!routePoints.length) {
+        selectedMapQuery = '';
+        updateMapFrame('');
+      } else {
+        if (!routePoints.includes(selectedMapQuery)) selectedMapQuery = routePoints[0];
+        updateMapFrame(selectedMapQuery);
+      }
     }
 
     function transportIcon(t = '') {
@@ -1413,14 +1424,25 @@
     }
 
     function updateMapFrame(query) {
-      const q = query || 'Tokyo';
       const frame = document.getElementById('gmapEmbed');
-      const url = `https://maps.google.com/maps?q=${encodeURIComponent(q)}&t=&z=14&ie=UTF8&iwloc=&output=embed`;
+      const emptyEl = document.getElementById('mapEmptyState');
+      const captionEl = document.getElementById('mapCaption');
+      if (!query) {
+        frame.style.display = 'none';
+        frame.src = 'about:blank';
+        frame.dataset.current = '';
+        emptyEl.style.display = 'block';
+        captionEl.textContent = '新增行程景點後，即可在此預覽 Google Maps 位置與開啟多點路線導航。';
+        return;
+      }
+      frame.style.display = 'block';
+      emptyEl.style.display = 'none';
+      const url = `https://maps.google.com/maps?q=${encodeURIComponent(query)}&t=&z=14&ie=UTF8&iwloc=&output=embed`;
       if (frame.dataset.current !== url) {
         frame.src = url;
         frame.dataset.current = url;
       }
-      document.getElementById('mapCaption').textContent = `目前預覽：「${q}」。點擊「🧭 開啟當日多點路線」可在 Google Maps 串連當日所有景點導航。`;
+      captionEl.textContent = `目前預覽：「${query}」。點擊「🧭 開啟當日多點路線」可在 Google Maps 串連當日所有景點導航。`;
     }
 
     window.focusMap = function(query) {
@@ -1431,7 +1453,7 @@
     window.selectDay = function(dayId) {
       activeDayId = dayId;
       const d = state.days.find(x => x.id === dayId);
-      selectedMapQuery = d?.stops[0]?.location || d?.stops[0]?.name || state.tripInfo.destination;
+      selectedMapQuery = d?.stops[0]?.location || d?.stops[0]?.name || '';
       renderItinerary();
     };
 
