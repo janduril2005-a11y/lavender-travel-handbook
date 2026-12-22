@@ -1339,6 +1339,8 @@
       const timelineEl = document.getElementById('dayTimeline');
       if (!state.days.length) {
         timelineEl.innerHTML = '';
+        document.getElementById('currentDayHeading').textContent = '尚未建立行程天數';
+        document.getElementById('currentDayStay').textContent = '請點擊右上方「＋ 新增天數」開始規劃';
         document.getElementById('stopsList').innerHTML = `<div class="empty-state">尚未建立天數，請點擊「＋ 新增天數」</div>`;
         return;
       }
@@ -1896,7 +1898,7 @@
           </div>
           <div style="display:flex; gap:8px;">
             <button type="submit" class="btn" style="flex:1;">儲存當日設定</button>
-            ${state.days.length > 1 ? `<button type="button" class="btn btn-danger" onclick="deleteCurrentDay()">刪除這一天</button>` : ''}
+            <button type="button" class="btn btn-danger" onclick="deleteCurrentDay()">刪除這一天</button>
           </div>
         </form>
       `);
