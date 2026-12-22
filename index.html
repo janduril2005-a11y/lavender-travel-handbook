@@ -947,7 +947,7 @@
         destination: '請填入國家／城市（例如：日本・東京）',
         dateRange: '請填入旅遊日期（例如：2026/05/01 - 05/05）',
         travelers: ['旅伴A', '旅伴B'],
-        extraNote: '可自由點擊右上角「編輯基本資訊」修改旅程名稱、地點、日期與旅伴名單！'
+        extraNote: ''
       },
       flights: [
         {
@@ -1692,20 +1692,35 @@
     // 1. Trip Info Modal
     window.openTripInfoModal = function() {
       const t = state.tripInfo;
+      const destVal = (t.destination || '').startsWith('請填入國家／城市') ? '' : (t.destination || '');
+      const extraVal = (t.extraNote || '').startsWith('可自由點擊右上角') ? '' : (t.extraNote || '');
+      const dateMatches = (t.dateRange || '').match(/\d{4}[/-]\d{1,2}[/-]\d{1,2}/g) || [];
+      const toIso = (s) => {
+        if (!s) return '';
+        const [y, m, d] = s.split(/[/-]/);
+        return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+      };
+      const startVal = toIso(dateMatches[0]);
+      const endVal = toIso(dateMatches[1]);
+
       openModal('✏️ 編輯基本旅遊資訊', `
         <form onsubmit="saveTripInfo(event)">
           <div class="form-group">
             <label class="form-label">手冊標題</label>
             <input class="form-control" id="tiTitle" value="${esc(t.title)}" required />
           </div>
+          <div class="form-group">
+            <label class="form-label">旅遊地點（國家／城市）</label>
+            <input class="form-control" id="tiDest" value="${esc(destVal)}" placeholder="例如：日本・東京" required />
+          </div>
           <div class="form-row">
             <div class="form-group">
-              <label class="form-label">旅遊地點（國家／城市）</label>
-              <input class="form-control" id="tiDest" value="${esc(t.destination)}" required />
+              <label class="form-label">出發日期</label>
+              <input type="date" class="form-control" id="tiStartDate" value="${esc(startVal)}" required />
             </div>
             <div class="form-group">
-              <label class="form-label">旅遊日期</label>
-              <input class="form-control" id="tiDate" value="${esc(t.dateRange)}" required />
+              <label class="form-label">回程日期</label>
+              <input type="date" class="form-control" id="tiEndDate" value="${esc(endVal)}" required />
             </div>
           </div>
           <div class="form-group">
@@ -1714,7 +1729,7 @@
           </div>
           <div class="form-group">
             <label class="form-label">其他旅遊備註</label>
-            <textarea class="form-control" id="tiExtra" rows="2">${esc(t.extraNote || '')}</textarea>
+            <textarea class="form-control" id="tiExtra" rows="2" placeholder="可選填緊急聯絡方式、注意事項等...">${esc(extraVal)}</textarea>
           </div>
           <button type="submit" class="btn" style="width:100%;">儲存基本資訊</button>
         </form>
@@ -1723,10 +1738,13 @@
     window.saveTripInfo = function(e) {
       e.preventDefault();
       const travelersRaw = document.getElementById('tiTravelers').value;
+      const start = document.getElementById('tiStartDate').value.replace(/-/g, '/');
+      const end = document.getElementById('tiEndDate').value.replace(/-/g, '/');
+      const dateRange = start && end ? `${start} - ${end}` : (start || end || '');
       state.tripInfo = {
         title: document.getElementById('tiTitle').value.trim(),
         destination: document.getElementById('tiDest').value.trim(),
-        dateRange: document.getElementById('tiDate').value.trim(),
+        dateRange,
         travelers: travelersRaw.split(/[,，、]/).map(s => s.trim()).filter(Boolean),
         extraNote: document.getElementById('tiExtra').value.trim()
       };
